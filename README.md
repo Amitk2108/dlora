@@ -22,6 +22,10 @@ videos · 13 languages
 
 If Dlora is useful to you, **[give it a ⭐ on GitHub](https://github.com/Amitk2108/dlora)**: it helps others find it.
 
+[![Watch Dlora in 60 seconds](docs/video/dlora-launch.jpg)](https://github.com/Amitk2108/dlora/releases/download/v0.2.3/Dlora-launch-video.mp4)
+
+**▶ [Watch Dlora in 60 seconds](https://github.com/Amitk2108/dlora/releases/download/v0.2.3/Dlora-launch-video.mp4)**
+
 [Website](https://amitk2108.github.io/dlora/) · [Download](#-download) · [Why Dlora](#-why-dlora) · [Screenshots](#-screenshots) · [Compared](#-dlora-compared) · [Features](#-features) · [Build](#-building-from-source) · [Community](#-community) · [Support](#-support-dlora) · [Contributing](CONTRIBUTING.md)
 
 </div>
