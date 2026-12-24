@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget: what is downloading now, with add and pause/resume buttons. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_logo_bg"
+            android:importantForAccessibility="no"
+            android:padding="7dp"
+            android:src="@drawable/ic_tile" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textColor="@color/widget_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/tile_idle"
+                android:textColor="@color/widget_sub"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/widget_toggle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/widget_btn"
+            android:contentDescription="@string/pause_all"
+            android:src="@drawable/ic_widget_pause" />
+
+        <ImageButton
+            android:id="@+id/widget_add"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_btn_primary"
+            android:contentDescription="@string/add_download"
+            android:src="@drawable/ic_widget_add" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:text="@string/widget_empty"
+        android:textColor="@color/widget_sub"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:id="@+id/widget_row1"
+        style="@style/WidgetRow"
+        android:visibility="gone">
+
+        <LinearLayout style="@style/WidgetRowTop">
+            <TextView android:id="@+id/widget_name1" style="@style/WidgetName" />
+            <TextView android:id="@+id/widget_pct1" style="@style/WidgetPct" />
+        </LinearLayout>
+
+        <ProgressBar android:id="@+id/widget_bar1" style="@style/WidgetBar" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_row2"
+        style="@style/WidgetRow"
+        android:visibility="gone">
+
+        <LinearLayout style="@style/WidgetRowTop">
+            <TextView android:id="@+id/widget_name2" style="@style/WidgetName" />
+            <TextView android:id="@+id/widget_pct2" style="@style/WidgetPct" />
+        </LinearLayout>
+
+        <ProgressBar android:id="@+id/widget_bar2" style="@style/WidgetBar" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_row3"
+        style="@style/WidgetRow"
+        android:visibility="gone">
+
+        <LinearLayout style="@style/WidgetRowTop">
+            <TextView android:id="@+id/widget_name3" style="@style/WidgetName" />
+            <TextView android:id="@+id/widget_pct3" style="@style/WidgetPct" />
+        </LinearLayout>
+
+        <ProgressBar android:id="@+id/widget_bar3" style="@style/WidgetBar" />
+    </LinearLayout>
+</LinearLayout>

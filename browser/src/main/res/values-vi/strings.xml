@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lightning_sp_title">Thẻ mới</string>
+    <string name="lightning_sp_search">Tìm kiếm hoặc nhập địa chỉ web</string>
+    <string name="lightning_sp_morning">Chào buổi sáng</string>
+    <string name="lightning_sp_afternoon">Chào buổi chiều</string>
+    <string name="lightning_sp_evening">Chào buổi tối</string>
+    <string name="lightning_sp_paste">Dán liên kết</string>
+    <string name="lightning_sp_scan">Quét QR</string>
+    <string name="lightning_sp_private">Thẻ riêng tư</string>
+    <string name="lightning_sp_shortcuts">Lối tắt</string>
+    <string name="lightning_sp_add">Thêm</string>
+    <string name="lightning_sp_done">Xong</string>
+    <string name="lightning_sp_remove">Xóa</string>
+    <string name="lightning_sp_name">Tên</string>
+    <string name="lightning_sp_address">Địa chỉ web</string>
+    <string name="lightning_sp_save">Lưu</string>
+    <string name="lightning_sp_recent_downloads">Tải xuống gần đây</string>
+    <string name="lightning_sp_recent">Đã truy cập gần đây</string>
+    <string name="lightning_bb_home">Trang chủ</string>
+    <string name="lightning_st_title">Cài đặt trình duyệt</string>
+    <string name="lightning_st_general_sum">Công cụ tìm kiếm, trang chủ, JavaScript, hình ảnh, user agent</string>
+    <string name="lightning_st_bookmarks_sum">Nhập, xuất hoặc xóa dấu trang</string>
+    <string name="lightning_st_display_sum">Cỡ chữ, toàn màn hình, kiểu thẻ, dàn lại chữ</string>
+    <string name="lightning_st_privacy_sum">Cookie, Do Not Track, những gì xóa khi thoát</string>
+    <string name="lightning_st_advanced_sum">Cửa sổ bật lên, khôi phục thẻ, mở ứng dụng, giới hạn thẻ</string>
+    <string name="lightning_pr_strip_tracking">Bỏ theo dõi khỏi liên kết</string>
+    <string name="lightning_pr_strip_tracking_summary">Gỡ các thẻ như utm_source và fbclid khỏi địa chỉ trước khi mở trang</string>
+    <string name="lightning_pr_gpc">Yêu cầu trang web không bán dữ liệu của tôi</string>
+    <string name="lightning_pr_gpc_summary">Gửi tín hiệu Global Privacy Control</string>
+    <string name="lightning_pr_https_first">Ưu tiên kết nối an toàn</string>
+    <string name="lightning_pr_https_first_summary">Mở địa chỉ http:// bằng https:// khi trang hỗ trợ</string>
+</resources>

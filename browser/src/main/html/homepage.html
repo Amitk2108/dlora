@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<!--
+    Dlora's start page. Everything is drawn here from data the browser fills in ({{...}}); it loads nothing from the
+    network. Buttons talk to the browser through dlora-action: and dlora-shortcut: links.
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>{{TITLE}}</title>
+    <style>
+        :root {
+            --bg: {{BG}};
+            --surface: {{SURFACE}};
+            --surface-high: {{SURFACE_HIGH}};
+            --on-surface: {{ON_SURFACE}};
+            --muted: {{MUTED}};
+            --primary: {{PRIMARY}};
+            --on-primary: {{ON_PRIMARY}};
+            --container: {{PRIMARY_CONTAINER}};
+            --on-container: {{ON_PRIMARY_CONTAINER}};
+        }
+
+        * { box-sizing: border-box; }
+
+        [hidden] { display: none !important; }
+
+        html, body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--on-surface);
+            font-family: system-ui, "Roboto", sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        main {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 7vh 18px 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .top { display: flex; align-items: center; gap: 14px; }
+
+        .mark {
+            width: 48px; height: 48px; flex: none;
+            border-radius: 16px;
+            background: var(--primary);
+            display: grid; place-items: center;
+        }
+
+        .mark svg { width: 28px; height: 28px; fill: var(--on-primary); }
+
+        .hello { font-size: 24px; font-weight: 600; letter-spacing: -0.3px; line-height: 1.2; }
+
+        .date { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+        form.search-form { margin: 0; }
+
+        .search {
+            display: flex; align-items: center; gap: 10px;
+            height: 56px; padding: 0 18px;
+            border-radius: 28px;
+            background: var(--surface-high);
+        }
+
+        .search:focus-within { outline: 2px solid var(--primary); }
+
+        .search svg { width: 22px; height: 22px; fill: var(--muted); flex: none; }
+
+        .search input {
+            flex: 1; min-width: 0; height: 100%;
+            border: 0; outline: 0; background: transparent;
+            color: var(--on-surface); font-size: 17px;
+        }
+
+        .search input::placeholder { color: var(--muted); }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .chip {
+            flex: none;
+            display: inline-flex; align-items: center; gap: 8px;
+            min-height: 40px; padding: 0 16px 0 12px;
+            border: 0; border-radius: 20px;
+            background: var(--surface); color: var(--on-surface);
+            font: inherit; font-size: 14px; font-weight: 500;
+            text-decoration: none;
+        }
+
+        .chip svg { width: 18px; height: 18px; fill: var(--primary); }
+
+        h2 { margin: 6px 4px -8px; font-size: 14px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; }
+
+        .tile {
+            position: relative;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            min-width: 0; padding: 0;
+            border: 0; background: none;
+            color: var(--on-surface); font: inherit; text-decoration: none;
+        }
+
+        .icon {
+            width: 56px; height: 56px;
+            border-radius: 18px;
+            display: grid; place-items: center;
+            font-size: 22px; font-weight: 600; color: #fff;
+        }
+
+        .add .icon { background: var(--surface); color: var(--muted); font-size: 30px; font-weight: 400; }
+
+        .label {
+            max-width: 100%;
+            overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+            font-size: 12.5px; color: var(--muted);
+        }
+
+        .tile:focus-visible .icon, .card:focus-visible, .chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+        .remove {
+            display: none;
+            position: absolute; top: -6px; right: calc(50% - 38px);
+            width: 26px; height: 26px; border-radius: 13px; border: 0;
+            background: var(--on-surface); color: var(--bg);
+            font-size: 16px; line-height: 26px;
+        }
+
+        .editing .remove { display: block; }
+
+        .text-button {
+            border: 0; background: none; padding: 6px 4px;
+            color: var(--primary); font: inherit; font-size: 13px; font-weight: 600;
+        }
+
+        .card {
+            display: block;
+            padding: 18px;
+            border-radius: 24px;
+            background: var(--surface);
+            color: var(--on-surface); text-decoration: none;
+        }
+
+        .card-head { display: flex; align-items: center; gap: 12px; }
+
+        .badge {
+            width: 40px; height: 40px; flex: none; border-radius: 14px;
+            background: var(--container); display: grid; place-items: center;
+        }
+
+        .badge svg { width: 22px; height: 22px; fill: var(--on-container); }
+
+        .card-title { font-size: 16px; font-weight: 600; }
+
+        .card-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+        .item { margin-top: 14px; }
+
+        .item-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+
+        .item-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+        .item-meta { color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
+
+        .bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--surface-high); overflow: hidden; }
+
+        .bar > div { height: 100%; border-radius: 3px; background: var(--primary); }
+
+        .recent { display: flex; flex-direction: column; gap: 2px; }
+
+        .row-link {
+            display: flex; align-items: center; gap: 12px;
+            min-height: 52px; padding: 6px 10px; border-radius: 16px;
+            color: var(--on-surface); text-decoration: none;
+        }
+
+        .row-link .icon { width: 36px; height: 36px; border-radius: 12px; font-size: 15px; flex: none; }
+
+        .row-text { min-width: 0; }
+
+        .row-title { font-size: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+        .row-host { font-size: 12px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+        .new {
+            display: none;
+            flex-direction: column; gap: 10px;
+            padding: 16px; border-radius: 24px; background: var(--surface);
+        }
+
+        .new.open { display: flex; }
+
+        .new input {
+            height: 48px; padding: 0 14px;
+            border: 0; border-radius: 14px; outline: 0;
+            background: var(--bg); color: var(--on-surface); font-size: 16px;
+        }
+
+        .new input:focus { outline: 2px solid var(--primary); }
+
+        .actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+        .button {
+            min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px;
+            background: var(--primary); color: var(--on-primary);
+            font: inherit; font-weight: 600;
+        }
+
+        .button.plain { background: transparent; color: var(--primary); }
+
+        @media (prefers-reduced-motion: no-preference) {
+            main > * { animation: in 240ms ease-out both; }
+            main > *:nth-child(2) { animation-delay: 30ms; }
+            main > *:nth-child(3) { animation-delay: 60ms; }
+            main > *:nth-child(n+4) { animation-delay: 90ms; }
+            @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+        }
+    </style>
+</head>
+
+<body>
+<main>
+    <div class="top">
+        <div class="mark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v9.2l3.3-3.3 1.4 1.4L12 17 6.3 11.3l1.4-1.4L11 13.2zM5 18h14v2H5z"/></svg>
+        </div>
+        <div>
+            <div class="hello" id="hello"></div>
+            <div class="date" id="date"></div>
+        </div>
+    </div>
+
+    <form class="search-form" id="search" role="search" autocomplete="off">
+        <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input id="q" type="search" enterkeyhint="go"/>
+        </label>
+    </form>
+
+    <div class="chips" id="chips"></div>
+
+    <h2><span id="shortcuts-title"></span><button class="text-button" id="edit" type="button"></button></h2>
+    <nav class="grid" id="grid"></nav>
+
+    <form class="new" id="new" autocomplete="off" novalidate>
+        <input id="new-name" type="text"/>
+        <input id="new-url" type="url" inputmode="url"/>
+        <div class="actions">
+            <button class="button plain" type="button" id="new-cancel"></button>
+            <button class="button" type="submit" id="new-save"></button>
+        </div>
+    </form>
+
+    <a class="card" id="downloads" href="dlora-action:downloads"></a>
+    <a class="card" id="shield" href="dlora-action:adblock"></a>
+
+    <h2 id="recent-title"></h2>
+    <div class="recent" id="recent"></div>
+</main>
+
+<script>
+    var SEARCH = {{SEARCH}};
+    var SHORTCUTS = {{SHORTCUTS}};
+    var RECENT = {{RECENT}};
+    var INFO = {{INFO}};
+    var T = {{TEXTS}};
+
+    var ICONS = {
+        link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+        download: 'M11 4h2v9.2l3.3-3.3 1.4 1.4L12 17 6.3 11.3l1.4-1.4L11 13.2zM5 18h14v2H5z',
+        qr: 'M3 11h8V3H3v8zm2-6h4v4H5V5zm8-2v8h8V3h-8zm6 6h-4V5h4v4zM3 21h8v-8H3v8zm2-6h4v4H5v-4zm13 2h-2v-2h-2v2h2v2h-2v2h2v-2h2v2h2v-2h-2v-2zm0-2h2v-2h-2v2zm-4 6h-2v2h2v-2z',
+        incognito: 'M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2z',
+        shield: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
+        shieldOff: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z'
+    };
+
+    function svg(path) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>'; }
+    function text(el, s) { el.textContent = s; return el; }
+    function make(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+    function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
+    function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+    function letterIcon(name, host, cls) {
+        var i = make('div', cls || 'icon');
+        i.style.background = 'hsl(' + hue(host) + ', 55%, 40%)';
+        i.textContent = (name || host).trim().charAt(0).toUpperCase();
+        return i;
+    }
+    /** Tells the browser to remember a change; the page has already shown it. */
+    function tell(action, params) {
+        var parts = [];
+        for (var k in params) parts.push(k + '=' + encodeURIComponent(params[k]));
+        location.href = 'dlora-shortcut:' + action + '?' + parts.join('&');
+    }
+
+    // Greeting and date in the phone's language
+    var hour = new Date().getHours();
+    text(document.getElementById('hello'), hour < 5 ? T.evening : hour < 12 ? T.morning : hour < 17 ? T.afternoon : T.evening);
+    text(document.getElementById('date'), new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }));
+
+    // Search
+    var q = document.getElementById('q');
+    q.placeholder = T.search;
+    q.setAttribute('aria-label', T.search);
+    document.getElementById('search').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var value = q.value.trim();
+        if (!value) return;
+        if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) location.href = value;
+        else if (!/\s/.test(value) && /^[^.]+(\.[^.]+)+(\/.*)?$/.test(value)) location.href = 'https://' + value;
+        else location.href = SEARCH + encodeURIComponent(value);
+    });
+
+    // Quick actions
+    var chips = document.getElementById('chips');
+    [['paste', ICONS.link, T.paste], ['downloads', ICONS.download, T.downloads], ['scan', ICONS.qr, T.scan], ['private', ICONS.incognito, T.private]]
+        .forEach(function (c) {
+            var a = make('a', 'chip');
+            a.href = 'dlora-action:' + c[0];
+            a.innerHTML = svg(c[1]);
+            a.appendChild(document.createTextNode(c[2]));
+            chips.appendChild(a);
+        });
+
+    // Shortcuts
+    var grid = document.getElementById('grid');
+    var editing = false;
+    text(document.getElementById('shortcuts-title'), T.shortcuts);
+    grid.setAttribute('aria-label', T.shortcuts);
+    document.getElementById('new-name').placeholder = T.name;
+    document.getElementById('new-url').placeholder = T.address;
+    text(document.getElementById('new-cancel'), T.cancel);
+    text(document.getElementById('new-save'), T.save);
+
+    function tile(s) {
+        var host = hostOf(s.url);
+        var name = (s.title || host).trim();
+        var a = make('a', 'tile');
+        a.href = s.url;
+        a.setAttribute('aria-label', name);
+        var x = text(make('button', 'remove'), '×');
+        x.type = 'button';
+        x.setAttribute('aria-label', T.remove + ' ' + name);
+        x.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            SHORTCUTS = SHORTCUTS.filter(function (o) { return o.url !== s.url; });
+            a.remove();
+            tell('remove', { url: s.url });
+        });
+        a.addEventListener('click', function (e) { if (editing) e.preventDefault(); });
+        a.append(letterIcon(name, host), text(make('div', 'label'), name), x);
+        return a;
+    }
+
+    function renderShortcuts() {
+        grid.innerHTML = '';
+        SHORTCUTS.forEach(function (s) { grid.appendChild(tile(s)); });
+        var add = make('button', 'tile add');
+        add.type = 'button';
+        add.setAttribute('aria-label', T.add);
+        add.append(text(make('div', 'icon'), '+'), text(make('div', 'label'), T.add));
+        add.addEventListener('click', function () {
+            document.getElementById('new').classList.add('open');
+            document.getElementById('new-name').focus();
+        });
+        grid.appendChild(add);
+        grid.classList.toggle('editing', editing);
+        text(document.getElementById('edit'), editing ? T.done : T.edit);
+    }
+
+    document.getElementById('edit').addEventListener('click', function () { editing = !editing; renderShortcuts(); });
+    document.getElementById('new-cancel').addEventListener('click', function () { document.getElementById('new').classList.remove('open'); });
+    document.getElementById('new').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var url = document.getElementById('new-url').value.trim();
+        if (!url) return;
+        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+        var name = document.getElementById('new-name').value.trim() || hostOf(url);
+        SHORTCUTS.push({ title: name, url: url });
+        document.getElementById('new').classList.remove('open');
+        document.getElementById('new-name').value = '';
+        document.getElementById('new-url').value = '';
+        renderShortcuts();
+        tell('add', { title: name, url: url });
+    });
+    renderShortcuts();
+
+    // Downloads (what is running now, else the latest finished files) and ad blocking
+    var dl = document.getElementById('downloads');
+    var shield = document.getElementById('shield');
+
+    function renderCards(info) {
+        dl.innerHTML = '';
+        shield.innerHTML = '';
+        dl.hidden = !(info && info.downloads);
+        shield.hidden = !(info && info.blocking);
+        if (info && info.downloads) {
+            var d = info.downloads;
+            var head = make('div', 'card-head');
+            var badge = make('div', 'badge'); badge.innerHTML = svg(ICONS.download);
+            var titles = make('div');
+            titles.append(text(make('div', 'card-title'), d.active.length ? d.activeTitle : T.recentDownloads), text(make('div', 'card-sub'), d.summary));
+            head.append(badge, titles);
+            dl.appendChild(head);
+            (d.active.length ? d.active : d.finished).slice(0, 3).forEach(function (f) {
+                var item = make('div', 'item');
+                var top = make('div', 'item-top');
+                top.append(text(make('span', 'item-name'), f.name), text(make('span', 'item-meta'), f.meta));
+                item.appendChild(top);
+                if (f.pct !== undefined && f.pct !== null) {
+                    var bar = make('div', 'bar'); var fill = make('div'); fill.style.width = Math.max(2, f.pct) + '%';
+                    bar.appendChild(fill); item.appendChild(bar);
+                }
+                dl.appendChild(item);
+            });
+        }
+        if (info && info.blocking) {
+            var b = info.blocking;
+            var sh = make('div', 'card-head');
+            var sb = make('div', 'badge'); sb.innerHTML = svg(b.on ? ICONS.shield : ICONS.shieldOff);
+            var st = make('div');
+            st.append(text(make('div', 'card-title'), b.title), text(make('div', 'card-sub'), b.summary));
+            sh.append(sb, st);
+            shield.appendChild(sh);
+        }
+    }
+    renderCards(INFO);
+
+    // Live numbers: the browser answers only its own start page; elsewhere (private tabs) there is no bridge.
+    if (INFO && window.DloraBridge && DloraBridge.postMessage) {
+        DloraBridge.onmessage = function (e) {
+            try { renderCards(JSON.parse(e.data)); } catch (x) {}
+        };
+        setInterval(function () {
+            if (document.visibilityState === 'visible') DloraBridge.postMessage('{"t":"info"}');
+        }, 2000);
+    }
+
+    // Recently visited
+    var recent = document.getElementById('recent');
+    if (RECENT.length) {
+        text(document.getElementById('recent-title'), T.recent);
+        RECENT.slice(0, 5).forEach(function (r) {
+            var host = hostOf(r.url);
+            var a = make('a', 'row-link');
+            a.href = r.url;
+            var t = make('div', 'row-text');
+            t.append(text(make('div', 'row-title'), r.title || host), text(make('div', 'row-host'), host));
+            a.append(letterIcon(r.title, host), t);
+            recent.appendChild(a);
+        });
+    } else {
+        document.getElementById('recent-title').remove();
+        recent.remove();
+    }
+</script>
+</body>
+</html>

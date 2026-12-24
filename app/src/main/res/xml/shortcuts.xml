@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:enabled="true" android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/add_download" android:shortcutLongLabel="@string/add_download">
+        <intent android:action="com.amitdevstudio.dlora.ADD" android:targetPackage="com.amitdevstudio.dlora"
+            android:targetClass="com.amitdevstudio.dlora.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="browser" android:enabled="true" android:icon="@drawable/ic_shortcut_browser"
+        android:shortcutShortLabel="@string/browser_title" android:shortcutLongLabel="@string/browser_label">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.amitdevstudio.dlora"
+            android:targetClass="com.amitdevstudio.dlora.web.WebActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="incognito" android:enabled="true" android:icon="@drawable/ic_shortcut_browser"
+        android:shortcutShortLabel="@string/new_incognito_tab" android:shortcutLongLabel="@string/new_incognito_tab">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.amitdevstudio.dlora"
+            android:targetClass="acr.browser.lightning.IncognitoBrowserActivity" />
+    </shortcut>
+</shortcuts>

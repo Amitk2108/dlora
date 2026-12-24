@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Dlora doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please don't paste private links, cookies or logins: replace them with `<hidden>`.
+  - type: input
+    id: version
+    attributes:
+      label: Dlora version
+      description: Settings → About. Also say where it came from (GitHub, Google Play, F-Droid).
+      placeholder: 0.2.3 from GitHub
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: OnePlus 11, Android 15
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Downloads (files)
+        - Videos and streams (HLS / DASH)
+        - Torrents
+        - Browser
+        - Sharing or copied links
+        - Settings, look or other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. The site you downloaded from helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Crash report or diagnostics (optional)
+      description: After a crash Dlora offers the report on the next start; Settings → Diagnostics → Share also works.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots (optional)

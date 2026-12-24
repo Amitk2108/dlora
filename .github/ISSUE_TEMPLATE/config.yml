@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/Amitk2108/dlora/discussions
+    about: Ask a question or suggest a feature in GitHub Discussions. Keep Issues for bugs.

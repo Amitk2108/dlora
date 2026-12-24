@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use or mention Dlora, please cite it as below."
+title: "Dlora"
+abstract: "Free, open-source download manager for Android: multi-part downloads, video streams, torrents and a built-in ad-blocking browser."
+type: software
+authors:
+  - given-names: Amit
+    family-names: Kumar
+    alias: Amitk2108
+repository-code: "https://github.com/Amitk2108/dlora"
+url: "https://amitk2108.github.io/dlora/"
+license: GPL-3.0
+version: 0.2.3
+date-released: 2026-12-24
+keywords:
+  - download-manager
+  - android
+  - torrent
+  - hls
+  - browser

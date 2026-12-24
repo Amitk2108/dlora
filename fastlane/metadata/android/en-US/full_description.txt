@@ -1,0 +1,12 @@
+Dlora is a free and open-source download manager for Android, with no ads and no tracking.
+
+<b>Fast</b>: up to 32 parts per file; finished connections help with the biggest remaining part. See it live on the parts map.
+<b>Reliable</b>: pause and resume any time, even after a restart; progress is saved only once it is on disk; expired links can be refreshed.
+<b>Video streams</b>: HLS and DASH with quality choice, partial download and MP4 output without re-encoding. Record live streams.
+<b>Player</b>: play finished files, files still downloading, and videos found on web pages.
+<b>Torrents</b>: magnet links and .torrent files, file selection, download in order, DHT, PeX, seeding, per-torrent limits.
+<b>Browser</b>: catches downloads with the page's login, finds videos, lists all files on a page, blocks ads and hides any element you tap, saves pages offline, runs userscripts.
+<b>Ad blocking everywhere</b>: optional local VPN that blocks ad and tracker names in all apps.
+<b>Your rules</b>: speed limits, Wi-Fi/charging/VPN only, downloads per site, daily data cap, scheduler, proxy, Tor and secure DNS.
+<b>Everywhere</b>: share links from any app, Quick Settings tile, floating progress bubble, remote-control page for your computer, Tasker intent.
+<b>Yours</b>: 13 languages, five icon colours, light/dark/black themes, app lock with fingerprint.

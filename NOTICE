@@ -1,0 +1,32 @@
+Dlora
+Copyright (C) 2026 Amit Kumar (https://github.com/Amitk2108) and the Dlora contributors
+Licensed under the GNU General Public License, version 3 (see LICENSE).
+
+This product includes software developed by third parties:
+
+- Lightning Browser 5.1.0 (the `browser` module, modified for Dlora; its files keep their licence notice, see
+  browser/LICENSE) — Mozilla Public License 2.0 — Anthony Restaino and the Lightning contributors
+- AndroidX (Compose, Material 3, Room, Lifecycle, Activity, Core, WebKit, DataStore, Fragment, Palette, AppCompat)
+  — Apache License 2.0 — The Android Open Source Project
+- Material Components for Android — Apache License 2.0 — Google LLC
+- Dagger, javax.inject — Apache License 2.0 — The Dagger Authors
+- Mezzanine — Apache License 2.0 — Anthony Restaino
+- PermissionX — Apache License 2.0 — Guolin
+- Coil — Apache License 2.0 — Coil Contributors
+- jsoup — MIT License — Jonathan Hedley
+- kotlinx.serialization — Apache License 2.0 — JetBrains s.r.o.
+- Apache Commons Compress — Apache License 2.0 — The Apache Software Foundation
+- XZ for Java — BSD Zero Clause License (0BSD) — Lasse Collin and contributors
+- ZXing, ZXing Android Embedded (QR codes) — Apache License 2.0 — ZXing authors, JourneyApps
+- AndroidX Media3 (Transformer, ExoPlayer) — Apache License 2.0 — The Android Open Source Project
+- OkHttp (with DNS over HTTPS), Okio — Apache License 2.0 — Square, Inc.
+- Kotlin standard library and kotlinx.coroutines — Apache License 2.0 — JetBrains s.r.o.
+- libtorrent4j — MIT License — Alden Torres and contributors
+- libtorrent — BSD 3-Clause License — Arvid Norberg and contributors
+- Material Symbols / Material Icons — Apache License 2.0 — Google LLC
+
+Downloaded at run time only when the user keeps ad blocking on (not shipped in the APK):
+- StevenBlack unified hosts — MIT License
+- EasyList — GPL-3.0 or CC BY-SA 3.0 — The EasyList authors
+
+Dlora does not contain code, images or text from 1DM, ADM or any other proprietary download manager.

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lightning_sp_title">Tab baru</string>
+    <string name="lightning_sp_search">Telusuri atau ketik alamat web</string>
+    <string name="lightning_sp_morning">Selamat pagi</string>
+    <string name="lightning_sp_afternoon">Selamat siang</string>
+    <string name="lightning_sp_evening">Selamat malam</string>
+    <string name="lightning_sp_paste">Tempel tautan</string>
+    <string name="lightning_sp_scan">Pindai QR</string>
+    <string name="lightning_sp_private">Tab pribadi</string>
+    <string name="lightning_sp_shortcuts">Pintasan</string>
+    <string name="lightning_sp_add">Tambah</string>
+    <string name="lightning_sp_done">Selesai</string>
+    <string name="lightning_sp_remove">Hapus</string>
+    <string name="lightning_sp_name">Nama</string>
+    <string name="lightning_sp_address">Alamat web</string>
+    <string name="lightning_sp_save">Simpan</string>
+    <string name="lightning_sp_recent_downloads">Unduhan terbaru</string>
+    <string name="lightning_sp_recent">Baru dikunjungi</string>
+    <string name="lightning_bb_home">Beranda</string>
+    <string name="lightning_st_title">Setelan browser</string>
+    <string name="lightning_st_general_sum">Mesin pencari, beranda, JavaScript, gambar, agen pengguna</string>
+    <string name="lightning_st_bookmarks_sum">Impor, ekspor, atau hapus bookmark</string>
+    <string name="lightning_st_display_sum">Ukuran teks, layar penuh, gaya tab, tata ulang teks</string>
+    <string name="lightning_st_privacy_sum">Cookie, Do Not Track, apa yang dihapus saat keluar</string>
+    <string name="lightning_st_advanced_sum">Jendela pop-up, pulihkan tab, buka aplikasi, batas tab</string>
+    <string name="lightning_pr_strip_tracking">Hapus pelacakan dari tautan</string>
+    <string name="lightning_pr_strip_tracking_summary">Membuang tag seperti utm_source dan fbclid dari alamat sebelum halaman dibuka</string>
+    <string name="lightning_pr_gpc">Minta situs tidak menjual data saya</string>
+    <string name="lightning_pr_gpc_summary">Mengirim sinyal Global Privacy Control</string>
+    <string name="lightning_pr_https_first">Utamakan koneksi aman</string>
+    <string name="lightning_pr_https_first_summary">Membuka alamat http:// sebagai https:// jika situs mendukungnya</string>
+</resources>

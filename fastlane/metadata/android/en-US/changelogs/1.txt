@@ -1,0 +1,1 @@
+First version: multi-part downloads with a live parts map, HLS/DASH and live recording, built-in player, torrents, browser with ad and element blocking, ad blocking in all apps, scheduler and rules, 13 languages.

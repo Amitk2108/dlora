@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#F5FAFC</color>
+    <color name="ic_launcher_background">#03617A</color>
+    <color name="ic_launcher_background_midnight">#101B22</color>
+    <color name="ic_launcher_background_sunset">#C2410C</color>
+    <color name="ic_launcher_background_forest">#1E6B45</color>
+    <color name="ic_launcher_background_berry">#8E2B6B</color>
+    <!-- Home-screen widget -->
+    <color name="widget_bg">#F7F9FF</color>
+    <color name="widget_text">#151B2C</color>
+    <color name="widget_sub">#5B6478</color>
+    <color name="widget_btn">#E3E9F8</color>
+    <color name="widget_primary">#1D5FE0</color>
+    <color name="widget_on_primary">#FFFFFF</color>
+    <color name="widget_track">#DCE3F2</color>
+</resources>

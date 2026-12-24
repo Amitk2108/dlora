@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lightning_sp_title">नया टैब</string>
+    <string name="lightning_sp_search">खोजें या वेब पता लिखें</string>
+    <string name="lightning_sp_morning">सुप्रभात</string>
+    <string name="lightning_sp_afternoon">नमस्कार</string>
+    <string name="lightning_sp_evening">शुभ संध्या</string>
+    <string name="lightning_sp_paste">लिंक पेस्ट करें</string>
+    <string name="lightning_sp_scan">QR स्कैन करें</string>
+    <string name="lightning_sp_private">निजी टैब</string>
+    <string name="lightning_sp_shortcuts">शॉर्टकट</string>
+    <string name="lightning_sp_add">जोड़ें</string>
+    <string name="lightning_sp_done">हो गया</string>
+    <string name="lightning_sp_remove">हटाएँ</string>
+    <string name="lightning_sp_name">नाम</string>
+    <string name="lightning_sp_address">वेब पता</string>
+    <string name="lightning_sp_save">सहेजें</string>
+    <string name="lightning_sp_recent_downloads">हाल के डाउनलोड</string>
+    <string name="lightning_sp_recent">हाल ही में देखे</string>
+    <string name="lightning_bb_home">होम</string>
+    <string name="lightning_st_title">ब्राउज़र सेटिंग</string>
+    <string name="lightning_st_general_sum">सर्च इंजन, होम पेज, JavaScript, इमेज, यूज़र एजेंट</string>
+    <string name="lightning_st_bookmarks_sum">बुकमार्क इंपोर्ट, एक्सपोर्ट या डिलीट करें</string>
+    <string name="lightning_st_display_sum">टेक्स्ट साइज़, फ़ुल स्क्रीन, टैब स्टाइल, टेक्स्ट रीफ़्लो</string>
+    <string name="lightning_st_privacy_sum">कुकीज़, Do Not Track, बाहर निकलने पर क्या साफ़ हो</string>
+    <string name="lightning_st_advanced_sum">पॉप-अप विंडो, टैब वापस लाएँ, ऐप खोलें, टैब सीमा</string>
+    <string name="lightning_pr_strip_tracking">लिंक से ट्रैकिंग हटाएँ</string>
+    <string name="lightning_pr_strip_tracking_summary">पेज खुलने से पहले पते से utm_source और fbclid जैसे टैग हटाता है</string>
+    <string name="lightning_pr_gpc">साइटों से कहें कि मेरा डेटा न बेचें</string>
+    <string name="lightning_pr_gpc_summary">Global Privacy Control संकेत भेजता है</string>
+    <string name="lightning_pr_https_first">पहले सुरक्षित कनेक्शन इस्तेमाल करें</string>
+    <string name="lightning_pr_https_first_summary">साइट में सुविधा हो तो http:// पते https:// से खोलता है</string>
+</resources>
