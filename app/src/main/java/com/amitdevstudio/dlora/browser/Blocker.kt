@@ -25,16 +25,22 @@ class Blocker(private val context: Context, private val settings: Settings, priv
     val blocked = AtomicInteger()
     private val dir = File(context.filesDir, "blocklists").apply { mkdirs() }
     private val meta = context.getSharedPreferences("blocklists", Context.MODE_PRIVATE)
-    @Volatile private var genericHide: List<String> = emptyList()
+    /** Generic hiding rules by the class (".x") or id ("#x") they need, so a page gets only the ones it can use. */
+    @Volatile private var genericKeyed: Map<String, List<String>> = emptyMap()
+    @Volatile private var genericOther: List<String> = emptyList()
     @Volatile private var siteHide: Map<String, List<String>> = emptyMap()
     private val pickedFile = File(context.filesDir, "hidden-elements.txt")
 
-    /** CSS hiding ad boxes on [host]: list rules when blocking is on, the user's picked elements always. */
-    fun css(host: String): String? {
+    /**
+     * CSS hiding ad boxes on [host]: list rules when blocking is on, the user's picked elements always. [keys] are the
+     * classes (".x") and ids ("#x") the page has ([PageTools.PAGE_KEYS]); generic rules needing others are left out.
+     */
+    fun css(host: String, keys: Collection<String> = emptyList()): String? {
         val rules = ArrayList<String>()
         if (settings.adblock && !isAllowed(host)) {
             ensureLoaded()
-            rules += genericHide
+            rules += genericOther
+            keys.forEach { k -> genericKeyed[k]?.let(rules::addAll) }
             var h = host
             while (true) {
                 siteHide[h]?.let(rules::addAll)
@@ -49,6 +55,26 @@ class Blocker(private val context: Context, private val settings: Settings, priv
     }
 
     /** "site##selector" lines the user made with the element picker. */
+    /** Hides ad boxes and picked elements in [view]'s page on [host], with the rules for the classes and ids it has. */
+    fun hide(view: android.webkit.WebView, host: String, tries: Int = 30) {
+        // The lists are still being read (just after the app starts): try again each second while this page stays.
+        if (settings.adblock && !ready && tries > 0) {
+            ensureLoaded()
+            val page = view.url
+            view.postDelayed({ if (view.url == page) hide(view, host, tries - 1) }, 1000)
+            return
+        }
+        // Only list rules need the page's classes; with blocking off here, picked elements alone.
+        if (!settings.adblock || isAllowed(host)) {
+            css(host)?.let { view.evaluateJavascript(PageTools.styleScript(it), null) }
+            return
+        }
+        view.evaluateJavascript(PageTools.PAGE_KEYS) { json ->
+            val keys = runCatching { org.json.JSONArray(json) }.getOrNull()?.let { a -> List(a.length(), a::optString) }.orEmpty()
+            css(host, keys)?.let { view.evaluateJavascript(PageTools.styleScript(it), null) }
+        }
+    }
+
     fun picked(): List<Pair<String, String>> = pickedFile.takeIf { it.exists() }?.readLines()
         ?.mapNotNull { l -> l.indexOf("##").takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 2) } }.orEmpty()
 
@@ -67,7 +93,21 @@ class Blocker(private val context: Context, private val settings: Settings, priv
         if (host == page) return null
         if (!matches(host)) return null
         blocked.incrementAndGet()
-        return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+        return emptyFor(url)
+    }
+
+    /**
+     * A harmless stand-in of the kind the page asked for, so a blocked ad leaves no broken-image box and a blocked
+     * script fails quietly instead of with a type error.
+     */
+    private fun emptyFor(url: String): WebResourceResponse {
+        val ext = url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            "gif", "png", "jpg", "jpeg", "webp", "svg", "ico", "avif", "bmp" -> WebResourceResponse("image/gif", null, ByteArrayInputStream(PIXEL))
+            "js", "mjs" -> WebResourceResponse("application/javascript", "utf-8", ByteArrayInputStream(ByteArray(0)))
+            "css" -> WebResourceResponse("text/css", "utf-8", ByteArrayInputStream(ByteArray(0)))
+            else -> WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+        }
     }
 
     /** For the system-wide blocker: is this looked-up name an ad or tracker domain (and not allowed)? */
@@ -240,8 +280,16 @@ class Blocker(private val context: Context, private val settings: Settings, priv
         }
         domains = set.build()
         neverBlock = never
-        // shortcut: only the first MAX_GENERIC generic rules, to keep every page fast; match by seen classes (like uBlock) if more are needed.
-        genericHide = generic.distinct().take(MAX_GENERIC)
+        val keyed = HashMap<String, MutableList<String>>()
+        val other = ArrayList<String>()
+        for (sel in generic.distinct()) {
+            val key = keyOf(sel)
+            if (key != null) keyed.getOrPut(key) { ArrayList(1) } += sel
+            // shortcut: rules needing no class or id (about 1,300 in the default lists) are capped at MAX_GENERIC, since every page gets them.
+            else if (other.size < MAX_GENERIC) other += sel
+        }
+        genericKeyed = keyed
+        genericOther = other
         siteHide = site
     }
 
@@ -278,6 +326,8 @@ class Blocker(private val context: Context, private val settings: Settings, priv
     }
 
     companion object {
+        /** A 1×1 transparent GIF, the stand-in for a blocked image. */
+        private val PIXEL = byteArrayOf(71, 73, 70, 56, 57, 97, 1, 0, 1, 0, -128, 0, 0, 0, 0, 0, -1, -1, -1, 33, -7, 4, 1, 0, 0, 0, 0, 44, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 1, 68, 0, 59)
         private const val MAX_GENERIC = 4000
         private const val DAY = 24 * 3600 * 1000L
         private const val STALE = 3 * DAY
@@ -353,6 +403,37 @@ class Blocker(private val context: Context, private val settings: Settings, priv
             ) return
             val domains = line.substring(0, i).split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() && !it.startsWith("~") }
             if (i == 0) generic += selector else domains.forEach { site.getOrPut(it) { ArrayList() } += selector }
+        }
+
+        /**
+         * The class (".x") or id ("#x") an element must have somewhere in the page for [selector] to match: its first
+         * one outside brackets and :not(...). Null for lists ("a, b": any part may match), escapes and plain tags.
+         */
+        fun keyOf(selector: String): String? {
+            if ('\\' in selector) return null
+            var key: String? = null
+            var depth = 0
+            var quote = ' '
+            var i = 0
+            while (i < selector.length) {
+                val c = selector[i]
+                when {
+                    quote != ' ' -> if (c == quote) quote = ' '
+                    c == '"' || c == '\'' -> quote = c
+                    c == '[' || c == '(' -> depth++
+                    c == ']' || c == ')' -> depth--
+                    depth > 0 -> {}
+                    c == ',' -> return null
+                    (c == '.' || c == '#') && key == null -> {
+                        var j = i + 1
+                        while (j < selector.length && (selector[j].isLetterOrDigit() || selector[j] == '-' || selector[j] == '_')) j++
+                        if (j > i + 1) key = selector.substring(i, j)
+                        i = j - 1
+                    }
+                }
+                i++
+            }
+            return key
         }
 
         fun cosmetic(lines: List<String>, generic: MutableList<String>, site: MutableMap<String, MutableList<String>>) =

@@ -224,7 +224,12 @@ class DownloadManager(private val app: Context, db: AppDatabase, val settings: S
      * folder and listed as finished. Returns the saved file name.
      */
     suspend fun addFinished(temp: File, name: String, mime: String?, referer: String?): String = withContext(Dispatchers.IO) {
-        val clean = FileNames.sanitize(name.ifBlank { "download" })
+        var clean = FileNames.sanitize(name.ifBlank { "download" })
+        // A page's file with no name of its own (a data: image) gets its ending from the type, else from its first bytes.
+        if (clean.substringAfterLast('.', "").isEmpty()) {
+            val head = ByteArray(512).let { b -> temp.inputStream().use { b.copyOf(it.read(b).coerceAtLeast(0)) } }
+            (FileNames.extensionFor(mime) ?: FileNames.extensionFromBytes(head))?.let { clean = "$clean.$it" }
+        }
         val dir = File(defaultDir(NewDownload(url = "", fileName = clean, mime = mime))).apply { mkdirs() }
         val out = File(dir, FileNames.unique(dir, clean))
         // The cache is on internal storage and downloads usually are not, so a rename can fail: copy instead.

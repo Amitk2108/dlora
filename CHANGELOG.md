@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.4 (25 Dec 2026)
+- Browser finds more videos: players inside frames from other sites, playlists hidden behind addresses like
+  `/stream.txt` (found by the type the server sends), and a single `.ts` video without listing every piece of a
+  stream. The same video reported twice (with `range=` or `bytes=` in its address) shows once.
+- A page that plays protected (DRM) video now says so in Found media, since such video can't be saved.
+- Downloads send what the page sent: its referer and the browser's identity. Hotlink-protected videos and files
+  that check where you came from now download. Links opened in the browser send a referer again (sites that check
+  it showed an error page).
+- Password-protected sites: the login typed in the browser's sign-in box fills the add screen's login (kept for this
+  run of the app only), so the download works too.
+- Files a site sends in answer to a form (a POST "Download" button) are saved; they failed before.
+- A link's own `download="name"` is kept. A file with no ending in its name (sent as "octet-stream") gets one from
+  its first bytes, so a zip is saved as .zip, and an image saved from the page gets .gif, .png or .jpg.
+- Long-press a link: Download is the first choice.
+- Ad blocker: hides ad boxes with all of the lists' hiding rules (only the first 4,000 were used), also on the first
+  page after the app starts. A blocked ad image is now blank instead of a broken-image icon.
+- mailto:, tel: and app links open their app again (they did nothing with "Open links in apps" off). Mail links offer
+  mail apps only. "Open in app" links open the site's web page when the app isn't installed.
+
 ## 0.2.3 (24 Dec 2026, first public release on GitHub)
 - Dlora is open source: the code is on GitHub under the GPL-3.0.
 - Settings → About: a link to the source code, and (GitHub build only) Donate with PayPal and Pay with UPI.

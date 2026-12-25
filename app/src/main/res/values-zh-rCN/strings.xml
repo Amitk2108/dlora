@@ -1051,4 +1051,5 @@
     <string name="s_source_code_sum">在 GitHub 上开源（GPL-3.0）</string>
     <string name="s_donate_paypal">通过 PayPal 捐赠</string>
     <string name="s_pay_upi">通过 UPI 支付</string>
+    <string name="pd_drm">此页面播放受保护（DRM）的视频。受保护的视频无法下载。</string>
 </resources>

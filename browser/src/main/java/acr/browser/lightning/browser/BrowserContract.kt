@@ -209,6 +209,7 @@ interface BrowserContract {
      * The options for the link long press menu dialog.
      */
     enum class LinkLongPressEvent {
+        DOWNLOAD,
         NEW_TAB,
         BACKGROUND_TAB,
         INCOGNITO_TAB,

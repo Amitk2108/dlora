@@ -1067,4 +1067,5 @@
     <string name="s_source_code_sum">GitHub पर ओपन सोर्स (GPL-3.0)</string>
     <string name="s_donate_paypal">PayPal से दान करें</string>
     <string name="s_pay_upi">UPI से भुगतान करें</string>
+    <string name="pd_drm">यह पेज सुरक्षित (DRM) वीडियो चलाता है। सुरक्षित वीडियो डाउनलोड नहीं किए जा सकते।</string>
 </resources>

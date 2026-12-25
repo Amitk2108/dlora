@@ -130,6 +130,8 @@ data class AddRequest(
     val pageTitle: String? = null,
     /** [fileName] is only what the browser made of the link: the server's own name (from the check) may replace it. */
     val nameIsGuess: Boolean = false,
+    /** A login the user already typed in the browser for this host (fills the login fields; not remembered unless asked). */
+    val login: Pair<String, String>? = null,
 )
 
 /**
@@ -172,14 +174,15 @@ fun AddDownloadDialog(request: AddRequest, onDismiss: () -> Unit, onAdded: (Int)
     var folder by remember { mutableStateOf(settings.folder) }
     var parts by remember { mutableIntStateOf(settings.parts) }
     var advanced by remember { mutableStateOf(false) }
-    var referer by remember { mutableStateOf(request.referer ?: request.headers["Referer"] ?: "") }
+    // The request's own Referer header first (found media keep the one their request sent), then the page.
+    var referer by remember { mutableStateOf(request.headers["Referer"] ?: request.referer ?: "") }
     var cookie by remember { mutableStateOf(request.headers["Cookie"] ?: "") }
     var userAgent by remember { mutableStateOf(request.headers["User-Agent"] ?: "") }
     var extraHeaders by remember {
         mutableStateOf(request.headers.filterKeys { it !in setOf("Referer", "Cookie", "User-Agent") }.entries.joinToString("\n") { "${it.key}: ${it.value}" })
     }
-    var user by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    var user by remember { mutableStateOf(request.login?.first.orEmpty()) }
+    var password by remember { mutableStateOf(request.login?.second.orEmpty()) }
     var checksumAlg by remember { mutableStateOf("SHA-256") }
     var checksum by remember { mutableStateOf("") }
     var speedKb by remember { mutableStateOf("") }

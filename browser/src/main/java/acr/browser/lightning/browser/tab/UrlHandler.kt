@@ -48,11 +48,18 @@ class UrlHandler @Inject constructor(
         openAvailableAppsEnabled: Boolean,
         view: WebView,
         url: String,
-        headers: Map<String, String>
+        headers: Map<String, String>,
+        userAction: Boolean = true,
     ): Boolean {
         if (url.startsWith(START_ACTION) || url.startsWith(START_SHORTCUT)) {
             // A start-page button must never take the browser down.
             runCatching { startPageLink(view.url, url) }.onFailure { logger.log(TAG, "start page link failed: $it") }
+            return true
+        }
+        // Dlora: mailto:, tel:, sms:, geo:, intent: and other app links always go to their app when tapped (they did
+        // nothing with "open in apps" off); a page sending one by itself, with no tap, stays blocked.
+        if (!isWebLink(url)) {
+            if (userAction) openInApp(view, url)
             return true
         }
         if (!openAvailableAppsEnabled || incognitoMode) {
@@ -116,18 +123,32 @@ class UrlHandler @Inject constructor(
         return when {
             headers.isEmpty() -> false
             else -> {
-                webView.loadUrl(url, headers)
+                // Dlora: with the Referer the page would have sent (loadUrl sends none).
+                webView.loadUrl(url, LinkPrivacy.withReferer(headers, webView.url, url))
                 true
             }
         }
+    }
+
+    private fun isWebLink(url: String) = URLUtil.isNetworkUrl(url) || URLUtil.isFileUrl(url) || URLUtil.isAboutUrl(url) ||
+        URLUtil.isDataUrl(url) || URLUtil.isJavaScriptUrl(url) || url.startsWith("blob:") || url.isSpecialUrl()
+
+    /** An app link: mail, intent:// (or its browser_fallback_url when no app has it), or any app that takes the scheme. */
+    private fun openInApp(view: WebView, url: String): Boolean {
+        if (isMailOrIntent(url, view)) return true
+        val intent = runCatching { Intent.parseUri(url, Intent.URI_INTENT_SCHEME) }.getOrNull() ?: return false
+        intent.addCategory(Intent.CATEGORY_BROWSABLE)
+        intent.component = null
+        intent.selector = null
+        return try { activity.startActivity(intent); true } catch (_: ActivityNotFoundException) { false }
     }
 
     private fun isMailOrIntent(url: String, view: WebView): Boolean {
         if (url.startsWith("mailto:")) {
             val mailTo = MailTo.parse(url)
             val i = newEmailIntent(mailTo.to, mailTo.subject, mailTo.body, mailTo.cc)
-            activity.startActivity(i)
-            view.reload()
+            // Dlora: no mail app must not take the browser down, and the page stays as it was (it reloaded).
+            try { activity.startActivity(i) } catch (_: ActivityNotFoundException) { logger.log(TAG, "No mail app") }
             return true
         } else if (url.startsWith("intent://")) {
             val intent = try {
@@ -143,7 +164,9 @@ class UrlHandler @Inject constructor(
                 try {
                     activity.startActivity(intent)
                 } catch (e: ActivityNotFoundException) {
-                    logger.log(TAG, "ActivityNotFoundException")
+                    // Dlora: the page's own web address for when the app isn't installed ("Open in app" buttons).
+                    intent.getStringExtra("browser_fallback_url")?.takeIf { URLUtil.isNetworkUrl(it) }?.let(view::loadUrl)
+                        ?: logger.log(TAG, "ActivityNotFoundException")
                 }
 
                 return true
@@ -193,12 +216,12 @@ class UrlHandler @Inject constructor(
         subject: String?,
         body: String?,
         cc: String?
-    ): Intent = Intent(Intent.ACTION_SEND).apply {
+    ): Intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+        // Dlora: SENDTO with mailto: offers only mail apps (SEND with a type showed every sharing app).
         putExtra(Intent.EXTRA_EMAIL, arrayOf(address))
         putExtra(Intent.EXTRA_TEXT, body)
         putExtra(Intent.EXTRA_SUBJECT, subject)
-        putExtra(Intent.EXTRA_CC, cc)
-        type = "message/rfc822"
+        cc?.let { putExtra(Intent.EXTRA_CC, arrayOf(it)) }
     }
 
     fun guessFileExtension(filename: String): String? {

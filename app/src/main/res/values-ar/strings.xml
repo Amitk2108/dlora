@@ -1127,4 +1127,5 @@
     <string name="s_source_code_sum">مفتوح المصدر (GPL-3.0) على GitHub</string>
     <string name="s_donate_paypal">تبرّع عبر PayPal</string>
     <string name="s_pay_upi">ادفع عبر UPI</string>
+    <string name="pd_drm">تعرض هذه الصفحة فيديو محميًا (DRM). لا يمكن تنزيل الفيديوهات المحمية.</string>
 </resources>

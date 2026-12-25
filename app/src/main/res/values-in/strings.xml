@@ -1052,4 +1052,5 @@
     <string name="s_source_code_sum">Sumber terbuka (GPL-3.0) di GitHub</string>
     <string name="s_donate_paypal">Donasi dengan PayPal</string>
     <string name="s_pay_upi">Bayar dengan UPI</string>
+    <string name="pd_drm">Halaman ini memutar video yang dilindungi (DRM). Video yang dilindungi tidak bisa diunduh.</string>
 </resources>

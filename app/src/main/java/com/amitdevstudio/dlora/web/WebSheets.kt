@@ -91,6 +91,8 @@ private fun MediaSheet(a: WebActivity, onDismiss: () -> Unit) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding()) {
             Text(stringResource(R.string.media_found), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
+            if (FoundMedia.isDrm(page)) Text(stringResource(R.string.pd_drm), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 8.dp))
             if (media.isEmpty()) Text(stringResource(R.string.no_media_yet), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 24.dp))
             LazyColumn {
@@ -119,7 +121,7 @@ private fun MediaSheet(a: WebActivity, onDismiss: () -> Unit) {
                         FilledTonalButton(onClick = {
                             onDismiss()
                             a.startActivity(CaptureActivity.fromBrowser(a, m.url, m.title?.takeIf { it.isNotBlank() && m.kind == Media.Kind.STREAM },
-                                web?.headersFor(m.url).orEmpty(), page.takeIf { it.startsWith("http") }, web?.title))
+                                m.headers(web), page.takeIf { it.startsWith("http") }, web?.title))
                         }) { Text(stringResource(R.string.download)) }
                     }
                 }

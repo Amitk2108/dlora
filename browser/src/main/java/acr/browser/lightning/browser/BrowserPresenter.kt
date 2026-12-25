@@ -1437,6 +1437,12 @@ class BrowserPresenter @Inject constructor(
     ) {
         onDialogDismissed()
         when (linkLongPressEvent) {
+            BrowserContract.LinkLongPressEvent.DOWNLOAD ->
+                longPress.targetUrl?.let {
+                    navigator.download(PendingDownload(url = it, userAgent = null, contentDisposition = null, mimeType = null,
+                        contentLength = 0, pageUrl = currentTab?.url, pageTitle = currentTab?.title))
+                }
+
             BrowserContract.LinkLongPressEvent.NEW_TAB ->
                 longPress.targetUrl?.let {
                     createNewTabAndSelect(

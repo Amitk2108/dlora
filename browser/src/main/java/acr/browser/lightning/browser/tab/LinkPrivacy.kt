@@ -40,6 +40,31 @@ object LinkPrivacy {
         return "https://" + url.substring(7)
     }
 
+    /**
+     * Dlora: the Referer a browser sends when the page at [from] opens [to], by the default policy
+     * (strict-origin-when-cross-origin): the full address (no fragment) within the same origin, only the origin for
+     * another site, and nothing from https to http or from a page that is not on the web. Dlora reloads links to drop
+     * tracking tags and send its privacy headers; WebView's loadUrl sends no Referer, so it is added here, and file
+     * hosts that check it keep working.
+     */
+    fun referer(from: String?, to: String): String? {
+        val f = from?.let { runCatching { java.net.URI(it) }.getOrNull() } ?: return null
+        val t = runCatching { java.net.URI(to) }.getOrNull() ?: return null
+        val fromScheme = f.scheme?.lowercase()
+        val toScheme = t.scheme?.lowercase()
+        if (fromScheme != "http" && fromScheme != "https") return null
+        val host = f.host ?: return null
+        if (fromScheme == "https" && toScheme != "https") return null
+        val sameOrigin = fromScheme == toScheme && host.equals(t.host, ignoreCase = true) && port(f) == port(t)
+        return if (sameOrigin) from.substringBefore('#') else "$fromScheme://${f.rawAuthority.substringAfterLast('@')}/"
+    }
+
+    private fun port(u: java.net.URI) = if (u.port != -1) u.port else if (u.scheme.equals("https", true)) 443 else 80
+
+    /** [headers] plus the Referer for opening [to] from [from], when one would be sent. */
+    fun withReferer(headers: Map<String, String>, from: String?, to: String): Map<String, String> =
+        referer(from, to)?.let { headers + ("Referer" to it) } ?: headers
+
     /** The https:// try for [url] failed: this site loads over http:// from now on. */
     fun httpsFailed(url: String) {
         url.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#').substringAfterLast('@')

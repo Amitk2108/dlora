@@ -1099,4 +1099,5 @@
     <string name="s_source_code_sum">Открытый код (GPL-3.0) на GitHub</string>
     <string name="s_donate_paypal">Пожертвовать через PayPal</string>
     <string name="s_pay_upi">Оплатить через UPI</string>
+    <string name="pd_drm">Эта страница воспроизводит защищённое видео (DRM). Защищённые видео нельзя скачать.</string>
 </resources>

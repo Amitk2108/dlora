@@ -109,8 +109,8 @@ fun PageDownloadsSheet(a: WebActivity, onDismiss: () -> Unit) {
                 .filter { f -> f.category != Category.OTHER && media.none { it.url == f.url } }
         }
     }
-    fun download(url: String, name: String?) {
-        a.startActivity(CaptureActivity.fromBrowser(a, url, name, web?.headersFor(url).orEmpty(), page.takeIf { it.startsWith("http") }, web?.title))
+    fun download(url: String, name: String?, headers: Map<String, String> = web?.headersFor(url).orEmpty()) {
+        a.startActivity(CaptureActivity.fromBrowser(a, url, name, headers, page.takeIf { it.startsWith("http") }, web?.title))
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 12.dp)) {
@@ -119,6 +119,8 @@ fun PageDownloadsSheet(a: WebActivity, onDismiss: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             LazyColumn(Modifier.heightIn(max = 560.dp)) {
                 item { Heading(R.string.pd_media, media.size) }
+                // Why a playing video may be missing or fail: the page protects it with DRM.
+                if (FoundMedia.isDrm(page)) item { Empty(R.string.pd_drm) }
                 if (media.isEmpty()) item { Empty(R.string.pd_media_none) }
                 items(media, key = { "m" + it.url }) { m ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -131,7 +133,7 @@ fun PageDownloadsSheet(a: WebActivity, onDismiss: () -> Unit) {
                             Text(m.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { playMedia(a, web, m) }) { Icon(Icons.Default.PlayArrow, stringResource(R.string.play)) }
-                        FilledTonalButton(onClick = { onDismiss(); download(m.url, m.title?.takeIf { it.isNotBlank() && m.kind == Media.Kind.STREAM }) }) {
+                        FilledTonalButton(onClick = { onDismiss(); download(m.url, m.title?.takeIf { it.isNotBlank() && m.kind == Media.Kind.STREAM }, m.headers(web)) }) {
                             Icon(Icons.Default.Download, null, Modifier.size(18.dp))
                         }
                     }

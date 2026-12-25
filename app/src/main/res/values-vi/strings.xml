@@ -1053,4 +1053,5 @@
     <string name="s_source_code_sum">Mã nguồn mở (GPL-3.0) trên GitHub</string>
     <string name="s_donate_paypal">Ủng hộ qua PayPal</string>
     <string name="s_pay_upi">Thanh toán qua UPI</string>
+    <string name="pd_drm">Trang này phát video được bảo vệ (DRM). Không thể tải xuống video được bảo vệ.</string>
 </resources>

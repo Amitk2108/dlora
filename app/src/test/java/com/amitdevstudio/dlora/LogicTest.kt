@@ -155,5 +155,17 @@ class CosmeticTest {
         assertEquals(listOf(".ad-banner"), generic)
         assertEquals(mapOf("example.com" to listOf("div[id^=\"sponsor\"]")), site)
     }
+
+    @Test fun keyIsAClassOrIdThePageMustHave() {
+        assertEquals(".ad-banner", Blocker.keyOf(".ad-banner"))
+        assertEquals(".adsbygoogle", Blocker.keyOf("ins.adsbygoogle"))
+        assertEquals("#google_ads_iframe_1", Blocker.keyOf("div#google_ads_iframe_1 > iframe"))
+        assertEquals(".box", Blocker.keyOf("div[class=\"a.b\"] .box:not(.keep)"))
+        assertEquals(".outer", Blocker.keyOf(".outer:has(.inner)"))
+        assertNull(Blocker.keyOf("div[id^=\"ad_\"]"))
+        assertNull(Blocker.keyOf(".a, .b"))
+        assertNull(Blocker.keyOf("#\\31 -rail"))
+        assertNull(Blocker.keyOf("app-newsletter-widget"))
+    }
 }
 

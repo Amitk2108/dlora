@@ -21,7 +21,10 @@ class BlobSaver(context: Context, private val onSaved: (file: File, name: String
     private val issued = ConcurrentHashMap.newKeySet<String>()
     private val transfers = ConcurrentHashMap<String, Transfer>()
 
-    /** Page script that reads [link] and hands it over; [name] is used when the page gave no download name. */
+    /**
+     * Page script that reads [link] and hands it over; [name] is used when the page gave no download name. A link
+     * that is a form's answer (the page script kept the form) is asked for again with the same form.
+     */
     fun script(link: String, name: String, mime: String?): String {
         val id = UUID.randomUUID().toString().also { issued += it }
         return """
@@ -46,7 +49,11 @@ class BlobSaver(context: Context, private val onSaved: (file: File, name: String
   }
   try {
     var name = (window.__dloraNames || {})[link] || ${JSONObject.quote(name)};
-    var b = await (await fetch(link)).blob();
+    var f = (window.__dloraForms || {})[link], init = {};
+    if (f) { delete window.__dloraForms[link]; init = { method: 'POST', body: f.m ? f.d : new URLSearchParams(f.d), credentials: 'include' }; }
+    var r = await fetch(link, init);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var b = await r.blob();
     if (!await send('start', { name: name, type: b.type || ${JSONObject.quote(mime.orEmpty())}, size: b.size })) return;
     for (var o = 0; o < b.size; o += 393216) {
       var u = new Uint8Array(await b.slice(o, o + 393216).arrayBuffer()), s = '';

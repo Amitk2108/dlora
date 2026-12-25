@@ -56,6 +56,10 @@ fun LongPressLinkSheet(
     ListItemSheet(
         title = longPress.targetUrl?.replace(HTTP, "").orEmpty(),
         items = listOf(
+            // Dlora: a download manager's first choice for a link.
+            DialogItem(title = R.string.action_download) {
+                onClick(BrowserContract.LinkLongPressEvent.DOWNLOAD)
+            },
             DialogItem(title = R.string.dialog_open_new_tab) {
                 onClick(BrowserContract.LinkLongPressEvent.NEW_TAB)
             },

@@ -136,6 +136,9 @@ interface LightningHost {
      */
     fun onPopupBlocked(activity: Activity, page: String, open: () -> Unit): Boolean = false
 
+    /** The user signed in to [host] in the browser's HTTP sign-in dialog; downloads from that host can use it. */
+    fun onHttpAuth(host: String, user: String, password: String) {}
+
     /** True when [page]'s site may always open windows by itself (the user chose so in the bar). */
     fun popupsAllowed(page: String): Boolean = false
 

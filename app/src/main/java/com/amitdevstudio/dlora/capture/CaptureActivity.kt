@@ -137,8 +137,10 @@ class CaptureActivity : ComponentActivity() {
     private fun parse(intent: Intent): AddRequest? {
         // A file the browser caught: its name, page and login headers come along.
         if (intent.action == ACTION_BROWSER) return intent.getStringExtra(EXTRA_URL)?.let { url ->
-            AddRequest(url, fileName = intent.getStringExtra(EXTRA_NAME), nameIsGuess = true, referer = intent.getStringExtra(EXTRA_PAGE),
+            AddRequest(url, fileName = intent.getStringExtra(EXTRA_NAME), nameIsGuess = !intent.getBooleanExtra(EXTRA_NAME_CHOSEN, false),
+                referer = intent.getStringExtra(EXTRA_PAGE),
                 pageTitle = intent.getStringExtra(EXTRA_TITLE),
+                login = com.amitdevstudio.dlora.web.HttpLogins.forUrl(url),
                 headers = com.amitdevstudio.dlora.data.db.parseHeaders(intent.getStringExtra(EXTRA_HEADERS).orEmpty()))
         }
         val text = when (intent.action) {
@@ -184,12 +186,16 @@ class CaptureActivity : ComponentActivity() {
         private const val EXTRA_NAME = "name"
         private const val EXTRA_HEADERS = "headers"
         private const val EXTRA_PAGE = "page"
+        private const val EXTRA_NAME_CHOSEN = "name_chosen"
         private const val EXTRA_TITLE = "title"
 
         /** The add screen for a file Dlora's browser caught (also from the incognito process). */
-        fun fromBrowser(context: android.content.Context, url: String, name: String?, headers: Map<String, String>, page: String?, title: String?): Intent =
+        /** [nameChosen]: the page itself named the file (a download="name" link), so the add screen keeps it. */
+        fun fromBrowser(context: android.content.Context, url: String, name: String?, headers: Map<String, String>, page: String?, title: String?,
+                        nameChosen: Boolean = false): Intent =
             Intent(context, CaptureActivity::class.java).setAction(ACTION_BROWSER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(EXTRA_URL, url).putExtra(EXTRA_NAME, name).putExtra(EXTRA_PAGE, page).putExtra(EXTRA_TITLE, title)
+                .putExtra(EXTRA_NAME_CHOSEN, nameChosen)
                 .putExtra(EXTRA_HEADERS, headers.entries.joinToString("\n") { "${it.key}: ${it.value}" })
 
         /** Torrent/stream features claim the intent here; return true when handled (they finish the activity). */

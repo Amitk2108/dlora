@@ -240,6 +240,8 @@ class TabWebViewClient @AssistedInject constructor(
                 val user = name.text.toString()
                 val pass = password.text.toString()
                 handler.proceed(user.trim(), pass.trim())
+                // Dlora: a download Dlora makes from this host signs in the same way.
+                Lightning.host?.onHttpAuth(host, user.trim(), pass.trim())
                 logger.log(TAG, "Attempting HTTP Authentication")
             }
             setNegativeButton(R.string.action_cancel) { _, _ ->
@@ -327,6 +329,8 @@ class TabWebViewClient @AssistedInject constructor(
     private var httpsTry: Pair<String, String>? = null
     /** The https:// page is on screen: no fall-back for slowness any more (an error still falls back). */
     private var httpsShown = false
+    /** The page that opened the https:// try: the http:// fall-back is sent with its Referer. */
+    private var httpsFrom: String? = null
 
     /**
      * Dlora: the address a page opens at: without tracking tags, and https:// first. Not for a site's own redirect to
@@ -339,6 +343,7 @@ class TabWebViewClient @AssistedInject constructor(
         val https = (if (tabSettings.httpsFirstEnabled) LinkPrivacy.httpsFirst(clean) else null) ?: return clean
         httpsTry = https to clean
         httpsShown = false
+        httpsFrom = view.url
         // No answer at all (a site that never replies on https): fall back after a while.
         view.postDelayed({ if (httpsTry?.first == https && !httpsShown) httpsFailed(view) }, HTTPS_WAIT_MS)
         return https
@@ -350,7 +355,7 @@ class TabWebViewClient @AssistedInject constructor(
         httpsTry = null
         LinkPrivacy.httpsFailed(https)
         view.stopLoading()
-        view.loadUrl(http, headers)
+        view.loadUrl(http, LinkPrivacy.withReferer(headers, httpsFrom, http))
         return true
     }
 
@@ -368,9 +373,11 @@ class TabWebViewClient @AssistedInject constructor(
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val asked = request.url.toString()
         val url = if (request.isForMainFrame) prepare(view, asked, request.isRedirect) else asked
-        if (urlHandler.shouldOverrideLoading(tabSettings.openAvailableAppsEnabled, view, url, headers)) return true
+        // A redirect usually follows a tap (a link to a short address that sends on to the app).
+        val userAction = request.hasGesture() || request.isRedirect
+        if (urlHandler.shouldOverrideLoading(tabSettings.openAvailableAppsEnabled, view, url, headers, userAction)) return true
         if (url != asked) {
-            view.loadUrl(url, headers)
+            view.loadUrl(url, LinkPrivacy.withReferer(headers, view.url, url))
             return true
         }
         return super.shouldOverrideUrlLoading(view, request)

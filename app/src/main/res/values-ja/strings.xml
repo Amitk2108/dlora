@@ -1051,4 +1051,5 @@
     <string name="s_source_code_sum">GitHub でオープンソース（GPL-3.0）</string>
     <string name="s_donate_paypal">PayPal で寄付</string>
     <string name="s_pay_upi">UPI で支払う</string>
+    <string name="pd_drm">このページは保護された（DRM）動画を再生しています。保護された動画はダウンロードできません。</string>
 </resources>

@@ -80,7 +80,7 @@ class WebActivity : acr.browser.lightning.browser.BrowserActivity() {
         val host = web?.url?.let { Uri.parse(it).host }
         if (hide && sel != null && host != null) {
             app.blocker.addPicked(host.removePrefix("www."), sel)
-            app.blocker.css(host)?.let { web.evaluateJavascript(com.amitdevstudio.dlora.browser.PageTools.styleScript(it), null) }
+            app.blocker.hide(web, host)
         }
         picking = false
         picked = null

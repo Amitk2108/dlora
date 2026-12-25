@@ -1077,4 +1077,5 @@
     <string name="s_source_code_sum">Open source (GPL-3.0) sur GitHub</string>
     <string name="s_donate_paypal">Faire un don avec PayPal</string>
     <string name="s_pay_upi">Payer avec UPI</string>
+    <string name="pd_drm">Cette page lit une vidéo protégée (DRM). Les vidéos protégées ne peuvent pas être téléchargées.</string>
 </resources>

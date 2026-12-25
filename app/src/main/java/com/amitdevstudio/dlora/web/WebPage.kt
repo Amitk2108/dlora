@@ -37,9 +37,36 @@ fun WebView.headersFor(link: String): Map<String, String> = buildMap {
     url?.takeIf { it.startsWith("http") }?.let { put("Referer", it) }
 }
 
+/**
+ * Logins typed into the browser's HTTP sign-in dialog, by host, for this run of the app only (kept in memory, never
+ * saved): the add screen fills its login fields with them, so a download from a password-protected site works too.
+ */
+object HttpLogins {
+    private val byHost = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
+
+    fun remember(host: String, user: String, password: String) {
+        if (user.isNotBlank()) byHost[host.lowercase()] = user to password
+    }
+
+    fun forUrl(url: String): Pair<String, String>? = android.net.Uri.parse(url).host?.lowercase()?.let { byHost[it] }
+}
+
+/** The headers a download or the player should send for [this]: its own request's referer and user agent when known. */
+fun Media.headers(web: WebView?): Map<String, String> {
+    val h = web?.headersFor(url).orEmpty().toMutableMap()
+    userAgent?.takeIf { it.isNotBlank() }?.let { h["User-Agent"] = it }
+    when {
+        referer == null -> {}
+        referer.isEmpty() -> h.remove("Referer")
+        else -> h["Referer"] = referer
+    }
+    return h
+}
+
 /** Videos and audio the pages played, by page address (from the page script and from the requests a page made). */
 object FoundMedia {
     private val byPage = LinkedHashMap<String, CopyOnWriteArrayList<Media>>()
+    private val drm = LinkedHashSet<String>()
     private val main = Handler(Looper.getMainLooper())
 
     /** Goes up whenever the lists change, so the toolbar badge and open panels refresh. */
@@ -49,10 +76,18 @@ object FoundMedia {
     @Synchronized fun add(media: Media) {
         if (PlayRules.refuses(media.url, media.pageUrl)) return
         val list = byPage.getOrPut(media.pageUrl) { CopyOnWriteArrayList() }
-        if (list.none { it.url == media.url }) { list.add(0, media); changed() }
+        Sniffer.merge(list, media)?.let { next -> list.clear(); list.addAll(next); changed() }
         // Keep the last 40 pages only.
         while (byPage.size > 40) byPage.remove(byPage.keys.first())
     }
+
+    /** The page plays DRM-protected video: what it shows can't be saved, and the list says so. */
+    @Synchronized fun markDrm(page: String) {
+        if (drm.add(page)) changed()
+        while (drm.size > 40) drm.remove(drm.first())
+    }
+
+    @Synchronized fun isDrm(page: String?): Boolean = page != null && page in drm
 
     @Synchronized fun forPage(page: String?): List<Media> = page?.let { byPage[it]?.toList() }.orEmpty()
 
@@ -99,12 +134,20 @@ class PageBridge(private val webView: WebView, private val app: DloraApp) {
         }
     }, { message -> main.post { Toast.makeText(app, app.getString(R.string.save_failed, message), Toast.LENGTH_SHORT).show() } })
 
-    /** One message from the page's main frame; answers (start-page numbers, blob steps) go back through [reply]. */
-    fun onMessage(data: String, reply: JavaScriptReplyProxy) {
+    /**
+     * One message from the page; answers (start-page numbers, blob steps) go back through [reply]. Frames inside the
+     * page (players are often an iframe from another site) may only report media and DRM; everything else must come
+     * from the page itself.
+     */
+    fun onMessage(data: String, reply: JavaScriptReplyProxy, mainFrame: Boolean = true) {
+        if (data.length > 16_000 && !mainFrame) return
         val o = runCatching { JSONObject(data) }.getOrNull() ?: return
         fun answer(text: String) = main.post { runCatching { reply.postMessage(text) } }
-        when (o.optString("t")) {
-            "media" -> media(o.optString("u"), o.optString("type"), o.optString("title"))
+        val kind = o.optString("t")
+        if (!mainFrame && kind != "media" && kind != "drm") return
+        when (kind) {
+            "media" -> media(o.optString("u"), o.optString("type"), o.optString("title"), o.opt("r") as? String, o.optString("ua"))
+            "drm" -> main.post { webView.url?.let(FoundMedia::markDrm) }
             "pick" -> pickSelected(o.optString("sel"), o.optString("label"))
             "info" -> work.execute { startPageInfo()?.let(::answer) }
             "blob" -> {
@@ -123,12 +166,15 @@ class PageBridge(private val webView: WebView, private val app: DloraApp) {
         }
     }
 
-    private fun media(link: String, type: String, title: String) {
-        val kind = Sniffer.classify(link, mime = type.takeIf { it.contains('/') })
+    private fun media(link: String, type: String, title: String, referer: String?, userAgent: String) {
+        if (!app.settings.captureMedia) return
+        val mime = type.takeIf { it.contains('/') }
+        val kind = Sniffer.classify(link, mime = mime)
             ?: if (type.startsWith("audio")) Media.Kind.AUDIO else if (type.startsWith("video")) Media.Kind.VIDEO else return
         main.post {
             val page = webView.url ?: return@post
-            FoundMedia.add(Media(link, kind, page, title.takeIf { it.isNotBlank() } ?: webView.title))
+            FoundMedia.add(Media(link, kind, page, title.takeIf { it.isNotBlank() } ?: webView.title,
+                referer = referer?.take(2000), userAgent = userAgent.takeIf { it.isNotBlank() }?.take(500), mime = mime))
         }
     }
 

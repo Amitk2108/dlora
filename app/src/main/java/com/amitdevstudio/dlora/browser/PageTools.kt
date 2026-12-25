@@ -17,10 +17,21 @@ import org.json.JSONObject
 /** Page tools of the browser menu: element hiding, print / PDF, save offline, page source, home-screen links, image search. */
 object PageTools {
     /** Adds (or replaces) Dlora's hiding style sheet in the page. */
-    fun styleScript(css: String) = """
+    /** The classes (".x") and ids ("#x") in the page, at most 4000, so the ad blocker sends only rules it can use. */
+    const val PAGE_KEYS = """(function () {
+  var s = {}, n = 0, a = document.querySelectorAll('[id],[class]');
+  for (var i = 0; i < a.length && n < 4000; i++) {
+    var e = a[i];
+    if (e.id && !s['#' + e.id]) { s['#' + e.id] = 1; n++; }
+    for (var j = 0; e.classList && j < e.classList.length; j++) { var k = '.' + e.classList[j]; if (!s[k]) { s[k] = 1; n++; } }
+  }
+  return Object.keys(s);
+})()"""
+
+    fun styleScript(css: String, id: String = "__dlora_hide") = """
 (function (c) {
-  var s = document.getElementById('__dlora_hide');
-  if (!s) { s = document.createElement('style'); s.id = '__dlora_hide'; (document.head || document.documentElement).appendChild(s); }
+  var s = document.getElementById('$id');
+  if (!s) { s = document.createElement('style'); s.id = '$id'; (document.head || document.documentElement).appendChild(s); }
   s.textContent = c;
 })(${JSONObject.quote(css)});"""
 

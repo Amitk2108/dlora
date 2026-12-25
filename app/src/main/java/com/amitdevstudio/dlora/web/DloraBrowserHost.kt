@@ -97,10 +97,18 @@ class DloraBrowserHost(private val app: DloraApp) : LightningHost {
         if (pageUrl != null) PageResources.add(pageUrl, url, Sniffer.resourceType(url, request.requestHeaders["Accept"], request.isForMainFrame))
         // Media the page asks for (video files, stream playlists) join the "videos found" list.
         if (pageUrl != null && s.captureMedia && !request.isForMainFrame) {
-            Sniffer.classify(url, request.requestHeaders["Accept"])?.let { FoundMedia.add(Media(url, it, pageUrl, null)) }
+            Sniffer.classify(url, request.requestHeaders["Accept"])?.let {
+                // The request's own referer (an iframe player sends its page, hosts that check it refuse the tab's), or
+                // none when it sent none.
+                val h = request.requestHeaders
+                val referer = h["Referer"] ?: h["referer"] ?: ""
+                FoundMedia.add(Media(url, it, pageUrl, null, referer = referer, userAgent = h["User-Agent"] ?: h["user-agent"]))
+            }
         }
         return null
     }
+
+    override fun onHttpAuth(host: String, user: String, password: String) = HttpLogins.remember(host, user, password)
 
     override fun onWebViewCreated(webView: WebView, incognito: Boolean) {
         // Through a proxy (Tor, I2P, HTTP or SOCKS), WebRTC would still reach out directly and give away the real
@@ -118,10 +126,15 @@ class DloraBrowserHost(private val app: DloraApp) : LightningHost {
         val bridge = PageBridge(webView, app)
         bridges[webView] = bridge
         // Pages reach Dlora by message only (Play does not allow a JavaScript interface on web pages); each message
-        // says whether it came from the page itself, and frames inside it are not listened to.
+        // says whether it came from the page itself. Frames inside it may only report media they play.
         if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.WEB_MESSAGE_LISTENER)) {
             androidx.webkit.WebViewCompat.addWebMessageListener(webView, "DloraBridge", setOf("*")) { _, message, _, isMainFrame, reply ->
-                if (isMainFrame) message.data?.let { bridge.onMessage(it, reply) }
+                message.data?.let { bridge.onMessage(it, reply, isMainFrame) }
+            }
+            // The media finder in every frame from the start (most players are an iframe from another site); where
+            // WebView can't, it runs in the main page once loaded (onPageFinished).
+            if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                androidx.webkit.WebViewCompat.addDocumentStartJavaScript(webView, Sniffer.SCRIPT, setOf("*"))
             }
         }
     }
@@ -174,9 +187,12 @@ class DloraBrowserHost(private val app: DloraApp) : LightningHost {
 
     override fun onPageFinished(view: WebView, url: String) {
         // Hidden ad boxes and picked elements, and the dark colours when "Dark pages" is on.
-        val dark = if (s.browserDark && url.startsWith("http") && !darkPages(view)) PageTools.DARK_CSS else ""
-        val hide = Uri.parse(url).host?.let { app.blocker.css(it) }.orEmpty()
-        (hide + dark).takeIf { it.isNotBlank() }?.let { view.evaluateJavascript(PageTools.styleScript(it), null) }
+        if (s.browserDark && url.startsWith("http") && !darkPages(view)) view.evaluateJavascript(PageTools.styleScript(PageTools.DARK_CSS, "__dlora_dark"), null)
+        Uri.parse(url).host?.let { host ->
+            app.blocker.hide(view, host)
+            // Ads often arrive after the page: look once more at the classes it has by then.
+            view.postDelayed({ if (view.url == url) app.blocker.hide(view, host) }, 3000)
+        }
         if (s.captureMedia && view in bridges) view.evaluateJavascript(Sniffer.SCRIPT, null)
         app.userScripts.forPage(url) { it != "document-start" }.forEach { view.evaluateJavascript(it.wrapped(), null) }
     }
@@ -201,7 +217,8 @@ class DloraBrowserHost(private val app: DloraApp) : LightningHost {
             return true
         }
         val headers = buildMap {
-            download.userAgent?.let { put("User-Agent", it) }
+            // The tab's own when the browser gave none (long-press "Download"): sites tie their cookies to it.
+            (download.userAgent ?: activity.currentWebView()?.settings?.userAgentString)?.let { put("User-Agent", it) }
             android.webkit.CookieManager.getInstance().getCookie(url)?.let { put("Cookie", it) }
             page?.let { put("Referer", it) }
         }
@@ -209,7 +226,28 @@ class DloraBrowserHost(private val app: DloraApp) : LightningHost {
             activity.refresh(id, url, headers)
             return true
         }
-        activity.startActivity(CaptureActivity.fromBrowser(activity, url, name, headers, page, download.pageTitle))
+        fun open(fileName: String, chosen: Boolean = false) =
+            activity.startActivity(CaptureActivity.fromBrowser(activity, url, fileName, headers, page, download.pageTitle, chosen))
+        // The page script notes the link's own download="name" when it is clicked (WebView does not pass it on), and
+        // the form a file came from: a form's answer (POST) can't be asked for again with GET, so the page sends the
+        // same form again and hands the file over, as with blob: files.
+        val web = activity.currentWebView()
+        val bridge = web?.let { bridges[it] }
+        if (web != null && bridge != null) {
+            val u = org.json.JSONObject.quote(url)
+            web.evaluateJavascript("(function(){var f=(window.__dloraForms||{})[$u];" +
+                "return JSON.stringify({n:(window.__dloraNames||{})[$u]||'',f:!!(f&&Date.now()-f.t<120000)})})()") { result ->
+                val o = runCatching { org.json.JSONObject(org.json.JSONArray("[$result]").getString(0)) }.getOrNull()
+                val chosen = o?.optString("n")?.trim()?.takeIf { it.isNotEmpty() && FileNames.fromContentDisposition(download.contentDisposition) == null }
+                when {
+                    o?.optBoolean("f") == true -> web.evaluateJavascript(bridge.blobs.script(url, chosen ?: name, download.mimeType), null)
+                    chosen != null -> open(FileNames.sanitize(chosen), chosen = true)
+                    else -> open(name)
+                }
+            }
+            return true
+        }
+        open(name)
         return true
     }
 
@@ -518,8 +556,8 @@ fun playMedia(activity: Activity, web: WebView?, m: Media) {
     val path = m.url.substringBefore('?')
     val mime = when {
         m.kind != Media.Kind.STREAM -> null
-        path.endsWith(".mpd") -> "application/dash+xml"
+        path.endsWith(".mpd") || m.mime?.contains("dash") == true -> "application/dash+xml"
         else -> "application/x-mpegURL"
     }
-    PlayerActivity.play(activity, Uri.parse(m.url), web?.headersFor(m.url).orEmpty(), mime)
+    PlayerActivity.play(activity, Uri.parse(m.url), m.headers(web), mime)
 }
