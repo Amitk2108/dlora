@@ -31,7 +31,8 @@ class LogicTest {
 
     @Test fun blockListParsing() {
         val set = Blocker.parse(listOf("0.0.0.0 ads.example.com", "127.0.0.1 localhost", "||tracker.net^", "||cdn.net^\$third-party", "##.banner", "@@||ok.com^"))
-        assertEquals(setOf("ads.example.com", "tracker.net", "cdn.net"), set)
+        // "||cdn.net^$third-party" is third-party only: the browser's engine handles it, so it isn't a whole-domain block.
+        assertEquals(setOf("ads.example.com", "tracker.net"), set)
     }
 }
 

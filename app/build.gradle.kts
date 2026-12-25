@@ -22,8 +22,8 @@ android {
         applicationId = "com.amitdevstudio.dlora"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.2.4"
+        versionCode = 7
+        versionName = "0.2.5"
         // F-Droid builds (-Pfdroid) leave updates to F-Droid.
         buildConfigField("boolean", "SELF_UPDATE", (!project.hasProperty("fdroid")).toString())
     }

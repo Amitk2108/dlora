@@ -92,7 +92,7 @@ class DloraBrowserHost(private val app: DloraApp) : LightningHost {
 
     override fun intercept(request: WebResourceRequest, pageUrl: String?): WebResourceResponse? {
         val url = request.url.toString()
-        app.blocker.intercept(url, pageUrl)?.let { return it }
+        app.blocker.intercept(url, pageUrl, request.requestHeaders["Accept"], request.isForMainFrame)?.let { return it }
         // "Page resources": every address the page loads.
         if (pageUrl != null) PageResources.add(pageUrl, url, Sniffer.resourceType(url, request.requestHeaders["Accept"], request.isForMainFrame))
         // Media the page asks for (video files, stream playlists) join the "videos found" list.

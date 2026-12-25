@@ -30,6 +30,9 @@ object FilterSources {
         FilterSource("uBlock filters: quick fixes", "https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt", A, true),
         FilterSource("uBlock filters: unbreak", UBO + "unbreak.txt", A, true),
         FilterSource("AdGuard Base", ADG + "2_without_easylist.txt", A, true),
+        // Brave's own fixes for sites the common lists break, and its list of sites' own ads (Brave's "aggressive" mode).
+        FilterSource("Brave: unbreak", "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-unbreak.txt", A, true),
+        FilterSource("Brave: first-party ads", "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/brave-firstparty.txt", A, false),
         FilterSource("AdGuard Mobile Ads", ADG + "11.txt", A, true),
         FilterSource("Peter Lowe's ad and tracking servers", "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=1&mimetype=plaintext", A, true),
         FilterSource("OISD (big)", "https://abp.oisd.nl", A, true),

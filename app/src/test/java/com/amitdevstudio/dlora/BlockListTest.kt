@@ -15,7 +15,14 @@ class BlockListTest {
         assertEquals("ads.example.com", Blocker.domainOf("127.0.0.1  ads.example.com"))
         assertNull(Blocker.domainOf("0.0.0.0 localhost"))
         assertEquals("tracker.net", Blocker.domainOf("||tracker.net^"))
-        assertEquals("cdn.net", Blocker.domainOf("||cdn.net^\$third-party,script"))
+        assertEquals("pop.net", Blocker.domainOf("||pop.net^\$important"))
+        // Only for some request kinds: the browser's engine obeys the options, the system-wide blocker blocks it whole.
+        assertNull(Blocker.domainOf("||cdn.net^\$third-party,script"))
+        assertEquals("cdn.net", Blocker.typedDomainOf("||cdn.net^\$third-party,script"))
+        // A pop-up rule is about pop-ups, never the site itself (it blanked canyoublockit.com).
+        assertNull(Blocker.domainOf("||canyoublockit.com^\$popup,third-party"))
+        assertNull(Blocker.typedDomainOf("||canyoublockit.com^\$popup,third-party"))
+        assertNull(Blocker.typedDomainOf("||x.com^\$domain=a.com"))
         assertEquals("pop.net", Blocker.domainOf("||pop.net^|"))
         // Limited to some pages, a path, first-party only, or an exception: not a whole-domain block.
         assertNull(Blocker.domainOf("||ads.net^\$domain=news.com"))

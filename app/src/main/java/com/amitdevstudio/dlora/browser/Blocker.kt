@@ -12,13 +12,18 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Blocks requests to ad and tracker domains in the built-in browser and the system-wide blocker. It reads hosts files
- * and the domain rules (`||example.com^`) of AdBlock-style lists, and hides page elements with their `##selector` rules
- * (plus the ones the user picked with "Hide an element"). Lists live in app storage; the ad-block screen picks which.
+ * and the domain rules (`||example.com^`) of AdBlock-style lists; the browser also gets their address and path rules and
+ * exceptions ([NetworkFilters]). Page elements are hidden with the lists' `##selector` rules (plus the ones the user
+ * picked with "Hide an element"). Lists live in app storage; the ad-block screen picks which.
  * A million domains take about 8 MB: each is kept as a 64-bit fingerprint in one sorted array.
  */
 class Blocker(private val context: Context, private val settings: Settings, private val client: () -> OkHttpClient) {
     @Volatile private var domains: DomainSet = DomainSet.EMPTY
     @Volatile private var neverBlock: Set<String> = emptySet()
+    /** Domains the lists block only for some request kinds: whole for the system-wide blocker ([typedDomainOf]). */
+    @Volatile private var typedDomains: DomainSet = DomainSet.EMPTY
+    /** The lists' address and path rules and their exceptions ([NetworkFilters]); null until the lists are read. */
+    @Volatile private var network: NetworkFilters? = null
     @Volatile private var loaded = false
     /** Held while the lists are read: never the blocker itself, so pages checking requests never wait for it. */
     private val loadLock = Any()
@@ -37,10 +42,14 @@ class Blocker(private val context: Context, private val settings: Settings, priv
      */
     fun css(host: String, keys: Collection<String> = emptyList()): String? {
         val rules = ArrayList<String>()
-        if (settings.adblock && !isAllowed(host)) {
-            ensureLoaded()
-            rules += genericOther
-            keys.forEach { k -> genericKeyed[k]?.let(rules::addAll) }
+        val hiding = if (settings.adblock && !isAllowed(host)) { ensureLoaded(); network?.hiding(host) ?: NetworkFilters.HIDE_ALL }
+            else NetworkFilters.HIDE_NONE
+        if (hiding != NetworkFilters.HIDE_NONE) {
+            // "$generichide" in the lists: this site breaks with the rules for every site, so only its own.
+            if (hiding == NetworkFilters.HIDE_ALL) {
+                rules += genericOther
+                keys.forEach { k -> genericKeyed[k]?.let(rules::addAll) }
+            }
             var h = host
             while (true) {
                 siteHide[h]?.let(rules::addAll)
@@ -54,7 +63,6 @@ class Blocker(private val context: Context, private val settings: Settings, priv
         return rules.takeIf { it.isNotEmpty() }?.joinToString("\n") { "$it{display:none!important}" }
     }
 
-    /** "site##selector" lines the user made with the element picker. */
     /** Hides ad boxes and picked elements in [view]'s page on [host], with the rules for the classes and ids it has. */
     fun hide(view: android.webkit.WebView, host: String, tries: Int = 30) {
         // The lists are still being read (just after the app starts): try again each second while this page stays.
@@ -75,6 +83,7 @@ class Blocker(private val context: Context, private val settings: Settings, priv
         }
     }
 
+    /** "site##selector" lines the user made with the element picker. */
     fun picked(): List<Pair<String, String>> = pickedFile.takeIf { it.exists() }?.readLines()
         ?.mapNotNull { l -> l.indexOf("##").takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 2) } }.orEmpty()
 
@@ -84,14 +93,16 @@ class Blocker(private val context: Context, private val settings: Settings, priv
     @Synchronized
     fun removePicked(rule: Pair<String, String>) = pickedFile.writeText(picked().filter { it != rule }.joinToString("") { "${it.first}##${it.second}\n" })
 
-    fun intercept(url: String, pageUrl: String?): WebResourceResponse? {
+    fun intercept(url: String, pageUrl: String?, accept: String? = null, mainFrame: Boolean = false): WebResourceResponse? {
         if (!settings.adblock) return null
         ensureLoaded()
         val host = url.toHttpUrlOrNull()?.host ?: return null
         val page = pageUrl?.toHttpUrlOrNull()?.host
         if (page != null && isAllowed(page)) return null
-        if (host == page) return null
-        if (!matches(host)) return null
+        val domainHit = host != page && matches(host)
+        // The lists' path rules and exceptions; while they are still being read, the domain list alone.
+        val block = network?.blocks(url, pageUrl, NetworkFilters.typesOf(url, accept, mainFrame), domainHit) ?: domainHit
+        if (!block) return null
         blocked.incrementAndGet()
         return emptyFor(url)
     }
@@ -113,18 +124,18 @@ class Blocker(private val context: Context, private val settings: Settings, priv
     /** For the system-wide blocker: is this looked-up name an ad or tracker domain (and not allowed)? */
     fun blocks(host: String): Boolean {
         ensureLoaded()
-        return matches(host) && !isAllowed(host)
+        return matches(host, typed = true) && !isAllowed(host)
     }
 
     fun isAllowed(host: String) = settings.adblockAllow.any { host == it || host.endsWith(".$it") }
 
     /** [host] or one of its parent domains is listed, and none is on the never-block list. */
-    fun matches(host: String): Boolean {
+    fun matches(host: String, typed: Boolean = false): Boolean {
         var h = host.lowercase()
         var hit = false
         while (true) {
             if (h in neverBlock) return false
-            if (!hit && (h in BUILT_IN || h in domains)) hit = true
+            if (!hit && (h in BUILT_IN || h in domains || (typed && h in typedDomains))) hit = true
             val dot = h.indexOf('.')
             if (dot < 0 || h.indexOf('.', dot + 1) < 0) return hit
             h = h.substring(dot + 1)
@@ -263,6 +274,8 @@ class Blocker(private val context: Context, private val settings: Settings, priv
         val never = HashSet<String>()
         val generic = ArrayList<String>()
         val site = HashMap<String, MutableList<String>>()
+        val net = NetworkFilters.Builder()
+        val typed = DomainSet.Builder(1 shl 12)
         val files = settings.adblockLists.map(::fileOf) + File(dir, CUSTOM)
         for (f in files) {
             if (!f.exists()) continue
@@ -273,13 +286,17 @@ class Blocker(private val context: Context, private val settings: Settings, priv
                         val line = raw.trim()
                         if (own) exception(line)?.let { never += it }
                         domainOf(line, plainAllowed = own)?.let { set.add(it); continue }
-                        cosmeticLine(line, generic, site)
+                        typedDomainOf(line)?.let(typed::add)
+                        if ("#" in line) cosmeticLine(line, generic, site)
+                        net.add(line)
                     }
                 }
             }
         }
         domains = set.build()
         neverBlock = never
+        network = net.build()
+        typedDomains = typed.build()
         val keyed = HashMap<String, MutableList<String>>()
         val other = ArrayList<String>()
         for (sel in generic.distinct()) {
@@ -297,19 +314,24 @@ class Blocker(private val context: Context, private val settings: Settings, priv
     class DomainSet private constructor(private val hashes: LongArray) {
         val size get() = hashes.size
         operator fun contains(host: String) = hashes.binarySearch(hash(host)) >= 0
+        fun containsHash(h: Long) = hashes.binarySearch(h) >= 0
 
-        class Builder {
-            private var items = LongArray(1 shl 16)
+        class Builder(capacity: Int = 1 shl 16) {
+            private var items = LongArray(capacity)
             private var n = 0
+            private var dropped: HashSet<Long>? = null
             fun add(domain: String) {
                 if (n == items.size) items = items.copyOf(n * 2)
                 items[n++] = hash(domain)
             }
+            /** Leaves [domain] out of the set, even when added before or after. */
+            fun remove(domain: String) { (dropped ?: HashSet<Long>().also { dropped = it }) += hash(domain) }
             fun build(): DomainSet {
                 val a = items.copyOf(n)
                 a.sort()
+                val drop = dropped
                 var w = 0
-                for (i in a.indices) if (i == 0 || a[i] != a[w - 1]) a[w++] = a[i]
+                for (i in a.indices) if ((w == 0 || a[i] != a[w - 1]) && (drop == null || a[i] !in drop)) a[w++] = a[i]
                 return DomainSet(a.copyOf(w))
             }
         }
@@ -340,9 +362,14 @@ class Blocker(private val context: Context, private val settings: Settings, priv
             "exoclick.com", "adsterra.com", "amazon-adsystem.com", "scorecardresearch.com", "zedo.com", "mgid.com",
         )
 
-        /** Request options a whole-domain rule may carry and still mean "block this domain everywhere". */
-        private val plainOptions = setOf("third-party", "3p", "all", "script", "image", "popup", "subdocument", "xmlhttprequest",
-            "document", "doc", "important", "stylesheet", "media", "font", "websocket", "other", "ping", "object", "frame")
+        /** Options a whole-domain rule may carry and still mean "block this domain everywhere". */
+        private val wholeOptions = setOf("all", "document", "doc", "important")
+        /**
+         * Request kinds and "third-party": the browser obeys them exactly ([NetworkFilters]); the system-wide blocker,
+         * which only sees names, blocks such domains whole. Never `popup`: those rules are about pop-ups, not the site.
+         */
+        private val typedOptions = setOf("third-party", "3p", "script", "image", "subdocument", "xmlhttprequest", "stylesheet",
+            "media", "font", "websocket", "other", "ping", "object", "frame") + wholeOptions
 
         /** A line that counts as a rule (not empty, not a comment or header). */
         fun isRule(raw: String): Boolean {
@@ -378,11 +405,22 @@ class Blocker(private val context: Context, private val settings: Settings, priv
                 if (rest.startsWith('|')) rest = rest.substring(1)
                 if (rest.isEmpty()) return domain
                 if (!rest.startsWith('$')) return null
-                val options = rest.substring(1).split(',')
-                return domain.takeIf { options.all { it.removePrefix("~") in plainOptions && !it.startsWith("~") } }
+                return domain.takeIf { rest.substring(1).split(',').all { it in wholeOptions } }
             }
             if (plainAllowed && validDomain(line)) return line
             return null
+        }
+
+        /**
+         * `||ads.site^$third-party,script`: a domain only for some request kinds. The browser leaves it to
+         * [NetworkFilters]; the system-wide blocker blocks it whole. Null for anything else (and for pop-up rules).
+         */
+        fun typedDomainOf(raw: String): String? {
+            val line = raw.trim().lowercase()
+            if (!line.startsWith("||")) return null
+            val d = line.indexOf('$').takeIf { it > 0 } ?: return null
+            val domain = line.substring(2, d).removeSuffix("^").takeIf(::validDomain) ?: return null
+            return domain.takeIf { line.substring(d + 1).split(',').all { it in typedOptions } }
         }
 
         /** "@@||site^" in the user's own filters: that site is never blocked. */

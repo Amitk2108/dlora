@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.5 (26 Dec 2026)
+- Ad blocker: understands the full filter rules of the lists, not just whole ad domains. It blocks ad and tracker
+  addresses by path (`site.com/ads/…`, `/banner.js` on any site), so a site's own ads are blocked too, and obeys rules
+  for some request types, third-party requests or some sites only.
+- The lists' own exceptions now work: the rules that keep sites working (uBlock's and Brave's "unbreak" lists),
+  whole-page exceptions and "don't hide ad boxes here" rules. `$important` and `$badfilter` work too.
+- New list, on by default: Brave's fixes for sites that ad blocking breaks. Also offered (off): Brave's list of sites'
+  own ads.
+- Fixed: a site the lists name only in a pop-up rule opened as a blank page (canyoublockit.com was one).
+- Rules that need a working copy of a script pages call (like video-ad code) are skipped, so video players keep
+  working.
+
 ## 0.2.4 (25 Dec 2026)
 - Browser finds more videos: players inside frames from other sites, playlists hidden behind addresses like
   `/stream.txt` (found by the type the server sends), and a single `.ts` video without listing every piece of a

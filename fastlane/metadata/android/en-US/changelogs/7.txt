@@ -1,0 +1,1 @@
+Stronger ad blocker: it now understands the lists' full rules, so ads by path and a site's own ads are blocked, rules for some types or sites only work, and the lists' exceptions keep sites working. New default list: Brave's fixes for sites that ad blocking breaks. Fixed: a site named in a pop-up rule opened as a blank page.
